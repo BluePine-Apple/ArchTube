@@ -1,0 +1,20 @@
+name: Wipe History
+
+on:
+  workflow_dispatch:
+
+jobs:
+  wipe:
+    permissions: write-all
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          git checkout --orphan clean_branch
+          git add -A
+          git config user.name "BluePine-Apple"
+          git config user.email "374715132+BluePine-Apple@users.noreply.github.com"
+          git commit -m "Initial commit"
+          git branch -D main
+          git branch -m main
+          git push -f origin main

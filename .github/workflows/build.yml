@@ -1,0 +1,47 @@
+name: Build ArchTube
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 0 * * 0"
+
+jobs:
+  run:
+    permissions: write-all
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v6
+        with:
+          distribution: "zulu"
+          java-version: "21"
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Get next version code
+        id: next_ver_code
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          TAG=$(gh release list -L 1 --json tagName -q '.[0].tagName')
+          echo "NEXT_VER_CODE=$((${TAG:-0} + 1))" >> "$GITHUB_OUTPUT"
+
+      - name: Build APKs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          NEXT_VER_CODE: ${{ steps.next_ver_code.outputs.NEXT_VER_CODE }}
+        run: |
+          chmod +x build.sh bin/htmlq/* bin/toml/*
+          ./build.sh config.toml
+
+      - name: Upload release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.next_ver_code.outputs.NEXT_VER_CODE }}
+        run: |
+          gh release create "$TAG" ./build/* --title "ArchTube" --notes-file build.md
+          gh release list --json tagName -q '.[] | select(.tagName != "'"$TAG"'") | .tagName' | xargs -r -n1 gh release delete --yes --cleanup-tag
+          gh run list --status completed --json databaseId -q '.[].databaseId' | xargs -r -n1 gh run delete

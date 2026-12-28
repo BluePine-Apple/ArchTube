@@ -1,0 +1,8 @@
+parallel-jobs = 1
+[ArchTube]
+app-name = "ArchTube"
+build-mode = "apk"
+arch = "both"
+apkmirror-dlurl = "https://apkmirror.com/apk/google-inc/youtube"
+archive-dlurl = "https://archive.org/download/jhc-apks/apks/com.google.android.youtube"
+enable-update-checks = true
